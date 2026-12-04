@@ -79,10 +79,10 @@ export async function commitFiles(git, sha) {
 
 // The raw unified patch for one commit (or one file within it): an exact, immutable diff between
 // commit objects. Never touches the working tree or index, so it cannot show uncommitted work.
-export async function commitPatch(git, sha, { path, context = 3, ignoreWhitespace = false } = {}) {
+export async function commitPatch(git, sha, { path, context = 3, ignoreWhitespace = false, ignoreBlankLines = false } = {}) {
   checkSha(sha);
   const parents = await parentShas(git, sha);
-  const flags = diffFlags({ context, ignoreWhitespace });
+  const flags = diffFlags({ context, ignoreWhitespace, ignoreBlankLines });
   const scope = path ? ["--", path] : [];
   if (parents.length >= 2) {
     return await git(["diff", "--no-renames", "--no-color", "--no-ext-diff", "--no-textconv", ...flags, parents[0], sha, ...scope]);

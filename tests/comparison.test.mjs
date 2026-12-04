@@ -24,7 +24,7 @@ registerHooks({resolve(specifier,context,next){return ['herdr','gpui-kit','gpui-
  export const props=h.props,shared=h.shared,exec=h.exec,readTextFile=h.read;
  export const appHome=()=>'/tmp/herdr-comparison-home',notify=()=>{};
  export const openOverlay=()=>{},spaces=()=>h.spaces?.()??[],setShared=(key,value)=>h.setShared?.(key,value);
- export const panes=()=>h.panes?.()??[],focused=()=>h.focused?.()??null,watchFolder=()=>{},theme=()=>({}),settings=()=>({}),run=(...args)=>h.run?.(...args),agents=()=>[],hc=()=>{};`};
+ export const panes=()=>h.panes?.()??[],focused=()=>h.focused?.()??null,watchFolder=()=>{},theme=()=>({}),settings=()=>({}),layoutOptions=()=>({}),run=(...args)=>h.run?.(...args),agents=()=>[],hc=()=>{};`};
  if(url==='test:gpui-kit')return {format:'module',shortCircuit:true,source:'export class View {} export const div=()=>{},svg=()=>{},image=()=>{};'};
  if(url==='test:gpui-base')return {format:'module',shortCircuit:true,source:`
  export const v_flex=()=>{},h_flex=()=>{},Scrollbar={},v_virtual_list=()=>{},h_resizable=()=>{},resizable_panel=()=>{},Textarea={},Input={};

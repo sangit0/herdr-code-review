@@ -1,6 +1,8 @@
 // Bounded pure helpers: presentation never changes the underlying review snapshot.
 export function diffFlags(options={}) {
-  return [`--unified=${[3,10,30].includes(options.context)?options.context:3}`,...(options.ignoreWhitespace?['--ignore-all-space']:[])];
+  return [`--unified=${[3,10,30].includes(options.context)?options.context:3}`,
+    ...(options.ignoreWhitespace?['--ignore-all-space']:[]),
+    ...(options.ignoreBlankLines?['--ignore-blank-lines']:[])];
 }
 const segments=text=>[...text.matchAll(/\s+|[A-Za-z0-9_$]+|[^A-Za-z0-9_$\s]/gu)].map(m=>({text:m[0],start:m.index,end:m.index+m[0].length}));
 // Touching spans join, and so do spans split only by one or two spaces, so a changed phrase is one block, not a box per word.

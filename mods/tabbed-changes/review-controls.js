@@ -7,15 +7,17 @@ export function reviewToolbar(view,t) {
   // Narrow pane: icon-only buttons (labels stay as tooltips) so the toolbar is never cut off.
   const compact = view.viewportWidth + (view.mode === 'all' && view.showFiles ? 250 : 0) < 1000;
   return h_flex().h(30).flex_none().px(8).gap(4).items_center().border_b(1).border_color(t.border)
-    .when(view.mode==='all',el=>el.child(iconButton('toggle-files','file-tree',t,cx=>{view.showFiles=!view.showFiles;cx.notify();},{active:view.showFiles,title:'Changed file navigator'})))
+    .when(view.mode==='all',el=>el.child(iconButton('toggle-files','file-tree',t,cx=>{view.showFiles=!view.showFiles;view._manual.showFiles=true;cx.notify();},{active:view.showFiles,title:'Changed file navigator'})))
     .child(iconButton('previous-change','arrow-up',t,cx=>view.moveChange(-1,cx),{title:'Previous change (Alt+Up)'}))
     .child(iconButton('next-change','arrow-down',t,cx=>view.moveChange(1,cx),{title:'Next change (Alt+Down)'}))
     .child(div().id('change-count').text_size(11).text_color(t.dim).tooltip(view.commentHint()).child(`${view.changeIndices.length} changes`))
     .child(div().flex_1())
     .child(toolButton('word-highlights','words','Words',t,cx=>{view.wordHighlight=!view.wordHighlight;cx.notify();},{active:view.wordHighlight,compact}))
     .child(toolButton('ignore-whitespace','whitespace','Ignore spaces',t,cx=>view.setDiffOption('ignoreWhitespace',!view.ignoreWhitespace,cx),{active:view.ignoreWhitespace,compact}))
+    .child(toolButton('ignore-blank-lines','rows','Ignore blank lines',t,cx=>{view._manual.ignoreBlankLines=true;view.setDiffOption('ignoreBlankLines',!view.ignoreBlankLines,cx);},{active:view.ignoreBlankLines,compact}))
     .child(toolButton('wrap-lines', 'wrap', 'Wrap lines', t, cx => {
       view.wrapLines = !view.wrapLines;
+      view._manual.wrapLines = true;
       view.hx = 0;
       view.horizontalVersion++;
       view.commentPosition.inset = 0;

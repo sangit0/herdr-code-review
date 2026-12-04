@@ -2,7 +2,7 @@
 // view (Zed's multibuffer), inline or side by side, with line and range comments.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, v_virtual_list, InputState, VirtualListScrollHandle, h_resizable, resizable_panel } from "gpui-base";
-import { props, spaces, panes, focused, shared, setShared, exec, readTextFile, watchFolder, theme, settings } from "herdr";
+import { props, spaces, panes, focused, shared, setShared, exec, readTextFile, watchFolder, theme, settings, layoutOptions } from "herdr";
 import { InlineComments, lineComments, INLINE_COMMENT_HEIGHT, CLOSE_THREAD_KEY, unsentCount, sendAllUnsent } from "./comments.js";
 import { contextForRow, rangeContext, isOutdated, selectionForRows, selectionCovers, lineLabel } from "./comment-model.js";
 import { resolveReviewBase, comparisonArgs } from "./comparison.js";
@@ -37,9 +37,9 @@ export class DiffTab {
     this.handle=cx.focus_handle(); if (!p.paneMode) this.handle.focus(); /* a pane the panel opened stays passive: the panel keeps the keyboard */ this.anchor=null; this.selection=null; this.shift=false; this.refs={old:[],new:[]};
     this.selectedRow = null; this.selectionMode = null; this.thread = cx.new(InlineComments); this.closeSeen = shared(CLOSE_THREAD_KEY)?.at ?? 0;
     this.refreshQueue=new Coalescer();this.dataStamp=null;
-    this.contextLines=3;this.ignoreWhitespace=false;this.wordHighlight=true;this.wordCache=new Memo(256);this.wordPairs=new Map();
+    this.contextLines=3;this.ignoreWhitespace=false;this.ignoreBlankLines=false;this.wordHighlight=true;this.wordCache=new Memo(256);this.wordPairs=new Map();
     this.commentPosition={inset:0,width:600};this.viewportWidth=600;this.horizontalVersion=0;
-    this.wrapLines = false; // off by default: long lines scroll sideways (turn on "Wrap lines" to fit them)
+    this.wrapLines = false; // neutral default; layoutOptions().wrap_lines overrides (see applyLayoutPrefs)
     this.pointerRows = [];
     this.pointerSlots = [];
     const review = this;
@@ -56,7 +56,7 @@ export class DiffTab {
       }
     };
     this.scroll=VirtualListScrollHandle.new();this.cursor=-1;this.changeIndices=[];this.matches=[];this.searchQuery="";this.searchOpen=false;this.matchCursor=-1;
-    this.showFiles=true;this.folderCollapsed=new Set();this.fileQuery="";this.treeNodes=[];
+    this.showFiles=true;this.folderCollapsed=new Set();this.fileQuery="";this.treeNodes=[]; // neutral default; layoutOptions().show_file_tree overrides (see applyLayoutPrefs)
     this.searchInput=InputState.new({placeholder:"Find in diff…"});
     this.searchInput.on("change",(_e,cx)=>{this.searchQuery=this.searchInput.value();if(this.searchQuery.trim()&&this.collapsed.size){this.collapsed.clear();this.build();}this.matches=searchRows(this.display,this.searchQuery);this.matchSet=new Set(this.matches);this.matchCursor=-1;cx.notify();});
     this.searchInput.on("submit",(e,cx)=>this.moveMatch(e.shift?-1:1,cx));
@@ -65,7 +65,25 @@ export class DiffTab {
     this.diffWidth = 400; this.truncated = false;
     this.hx = 0; // side-by-side, wrap off: shared horizontal offset (px) of both columns' code
     cx.timer.every(10000, (cx) => this.load(cx, true));
+    // Per-field manual overrides set by the toolbar (session): they win over layout options.
+    this._manual = { wrapLines:false, showFiles:false, ignoreBlankLines:false };
+    this.applyLayoutPrefs(true);
     this.claim();
+  }
+
+  // Defaults come from the active layout's declared options (Settings > Look), so the mod ships neutral
+  // and a layout can choose (e.g. wrap on, file tree closed). A toolbar toggle marks that field manual
+  // for the session and is left untouched here.
+  applyLayoutPrefs(initial) {
+    let lo = {}; try { lo = layoutOptions() || {}; } catch {}
+    const pick = (v, d) => (v === undefined ? d : Boolean(v));
+    const wrap = pick(lo.wrap_lines, false), showTree = pick(lo.show_file_tree, true), ignoreBlank = pick(lo.ignore_blank_lines, false);
+    let changed = false;
+    if (!this._manual.wrapLines && this.wrapLines !== wrap) { this.wrapLines = wrap; this.hx = 0; this.horizontalVersion++; this.commentPosition.inset = 0; changed = true; }
+    if (!this._manual.showFiles && this.showFiles !== showTree) { this.showFiles = showTree; changed = true; }
+    // ignoreBlankLines feeds the git flags via sig(), so the render-time sig check reloads on change.
+    if (!this._manual.ignoreBlankLines && this.ignoreBlankLines !== ignoreBlank) { this.ignoreBlankLines = ignoreBlank; changed = true; }
+    return changed;
   }
 
   // If showDiff could not tell which tab it made, the preview tab (the one now focused) says so itself.
@@ -86,7 +104,7 @@ export class DiffTab {
   get isHistorical() { return Boolean(this.base?.commit); }
   get comparison() { return this.isHistorical ? "local" : this.comparisonOverride ?? this.base?.comparison ?? "local"; }
   scopeSig(){return JSON.stringify([this.base?.commit?.sha??null,this.comparison,this.base?.source,this.mode,this.file?.group,this.file?.path,this.at]);}
-  sig(){return JSON.stringify([this.contextLines??3,this.ignoreWhitespace??false,this.scopeSig()]);}
+  sig(){return JSON.stringify([this.contextLines??3,this.ignoreWhitespace??false,this.ignoreBlankLines??false,this.scopeSig()]);}
 
   // --- loading ----------------------------------------------------------------------------------
   watch(root, cx) {
@@ -231,7 +249,7 @@ export class DiffTab {
     this.diffWidth = Math.max(400, widest * 7.4 + 130);
   }
 
-  diffOptions(){return {context:this.contextLines??3,ignoreWhitespace:this.ignoreWhitespace??false};}
+  diffOptions(){return {context:this.contextLines??3,ignoreWhitespace:this.ignoreWhitespace??false,ignoreBlankLines:this.ignoreBlankLines??false};}
   setDiffOption(name,value,cx){this[name]=value;this.load(cx);cx.notify();}
   highlights(path,line,side) {
     if(!this.wordHighlight)return [];
@@ -722,6 +740,7 @@ export class DiffTab {
   render(cx) {
     const t = theme(),event=shared(REPOSITORY_EVENT);
     if(event && event.root===this.base?.source?.root && (event.on??null)===(this.base?.source?.on??null) && event.version!==this.repositoryVersion){this.repositoryVersion=event.version;invalidateReads();this.load(cx,true);}
+    this.applyLayoutPrefs(false); // pick up Settings > Look changes live (wrap/show-tree/ignore-blank)
     if (this.base?.source?.root && (this.sig() !== this.loadedSig)) this.load(cx);
     // The thread deleted the last comment on its line: close the inline panel (same as Esc).
     const closeReq = shared(CLOSE_THREAD_KEY);

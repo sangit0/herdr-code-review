@@ -444,7 +444,7 @@ export class Panel {
   }
   branchBar(t) {
     const b=this.branch, sync=this.remoteActions(t);
-    const branch = h_flex().id("checkout-branch").flex_1().min_w(0).h(26).px(6).gap(6).items_center().cursor_pointer().rounded(6).hover(s=>s.bg(t.hover))
+    const branch = h_flex().id("checkout-branch").flex_1().min_w(0).h(30).px(10).gap(7).items_center().cursor_pointer().rounded(8).bg(t.raised).border(1).border_color(t.border).hover(s=>s.bg(t.hover))
       .tooltip("Checkout branch…").on_click(()=>this.chooseBranch())
       .child(icon("branch",14).text_color(t.accent))
       .child(div().flex_1().min_w(0).truncate().font_semibold().child(b?.name??"Select repository"));
@@ -480,7 +480,7 @@ export class Panel {
         .when(Boolean(tip), e => e.tooltip(tip)).child(icon(iconName, 13)).child(div().truncate().child(label));
     };
     const busy = this.busy ? `${this.busy}…` : null;
-    const group = (...segments) => h_flex().w_full().rounded(7).border_1().border_color(t.border).overflow_hidden().children(segments);
+    const group = (...segments) => h_flex().w_full().rounded(8).border_1().border_color(t.border).overflow_hidden().children(segments);
     const pullable = free && Boolean(up) && behind > 0 && ahead === 0;
     let row, menu = null;
     if (arming) {
@@ -497,12 +497,12 @@ export class Panel {
         : { label: "Fetch", icon: "refresh", enabled: free, go: (cx) => this.fetch(cx), tip: "Fetch origin (updates remote branches, changes nothing local)" };
       const mainOn = next.enabled && next.primary && !busy;
       const chevronOn = Boolean(usable);
-      row = h_flex().rounded(7).border_1().border_color(t.border).overflow_hidden()
-        .child(h_flex().id("sync-main").flex_none().h(26).px(8).gap(6).items_center().justify_center()
+      row = h_flex().rounded(8).border_1().border_color(mainOn ? t.accent : t.border)
+        .child(h_flex().id("sync-main").flex_none().h(28).px(11).gap(6).rounded_l(7).items_center().justify_center()
           .bg(mainOn ? t.accent : t.raised).text_color(mainOn ? t.accent_foreground : next.enabled ? t.foreground : t.dim).text_size(11).font_semibold()
           .when(next.enabled && !busy, e => e.cursor_pointer().hover(s => s.opacity(0.85)).on_click((_e, cx) => { this.syncMenu = false; next.go(cx); }))
           .tooltip(next.tip).child(icon(busy ? "refresh" : next.icon, 13)).child(div().truncate().child(busy ?? next.label)))
-        .child(div().id("sync-menu-toggle").w(26).h(26).flex_none().flex().items_center().justify_center().border_l(1).border_color(mainOn ? t.accent : t.border)
+        .child(div().id("sync-menu-toggle").w(28).h(28).flex_none().flex().items_center().justify_center().rounded_r(7).border_l(1).border_color(mainOn ? t.accent : t.border)
           .bg(mainOn ? t.accent : t.raised).text_color(mainOn ? t.accent_foreground : t.muted)
           .when(chevronOn, e => e.cursor_pointer().hover(s => s.opacity(0.85)).on_click((_e, cx) => { this.syncMenu = !this.syncMenu; cx.notify(); }))
           .tooltip("Fetch, Pull, Push…").child(icon(this.syncMenu ? "chevron-down" : "chevron-down", 13)));

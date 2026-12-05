@@ -395,7 +395,7 @@ export class Panel {
       .on_click((e, cx) => this.pick(f, e.click_count ?? 1, cx))
       .child(changeIcon({ status: f.status }, 16, t))
       .child(h_flex().flex_1().min_w(0).overflow_hidden().gap(6)
-        .child(div().max_w(220).min_w(24).truncate().text_color(this.statusColor(f.status, t)).child(name))
+        .child(div().max_w(220).min_w(24).truncate().text_color(t.foreground).child(name))
         .child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(parts.join("/"))))
       .when(actions.length > 0, (e) => e.child(h_flex().flex_none().gap(2).children(actions)))
       .when(actions.length === 0 && (f.add > 0 || f.del > 0), (e) => e.child(h_flex().flex_none().gap(5).text_size(11)

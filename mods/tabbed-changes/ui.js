@@ -77,8 +77,10 @@ export function codeLine(text, path, t, spans=[], tone=t.accent, breaks=null, ch
 // One plain file icon (Herdr's own, drawn in the theme colour): what changed is told by the name's colour, not the file type.
 export const fileIcon = (_path, size = 16, color) => (color ? icon("file", size).text_color(color) : icon("file", size));
 
-// Added green, deleted red, renamed purple, modified blue. `file` is anything changeKind understands.
-export const changeColor = (file, t) => ({ added: t.ansi2, deleted: t.ansi1, conflict: t.ansi1, renamed: t.ansi5, modified: t.ansi4 })[changeKind(file)];
+// Herdr's own status colours: A green, D and conflicts red, R purple, M the "blocked" tint. `file` is anything changeKind understands.
+export const changeColor = (file, t) => ({ added: t.ansi2, deleted: t.ansi1, conflict: t.ansi1, renamed: t.ansi5, modified: t.blocked })[changeKind(file)];
 
-// The file's status as one small badge in the same colour: + added, filled dot modified, − deleted, → renamed, ! conflict.
-export const changeIcon = (file, size, t) => icon(`file-${changeKind(file)}`, size).text_color(changeColor(file, t));
+// The status letter Herdr's own Changes list shows (M A D R U), in its colour. File names stay in the normal text colour.
+const LETTER = { added: "A", deleted: "D", conflict: "U", renamed: "R", modified: "M" };
+export const changeIcon = (file, size, t) => div().w(size).flex_none().flex().items_center().justify_center().text_size(11).font_semibold()
+  .text_color(changeColor(file, t)).child(LETTER[changeKind(file)]);
